@@ -110,6 +110,12 @@ class objectstoreToolWorkflows:
         try:
             if not self.nostop:
                 self.rados_obj.change_osd_state(action="stop", target=osd_id)
+                osd_encryption = self.rados_obj.check_osd_encryption(osd_id=osd_id)
+                if osd_encryption:
+                    osd_fsid = self.rados_obj.get_osd_uuid(osd_id=osd_id)
+                    # reactive encrypted OSD LV before executing cot command
+                    lvm_cmd = f"cephadm ceph-volume lvm activate --no-systemd --bluestore {osd_id} {osd_fsid}"
+                    osd_node.exec_command(sudo=True, cmd=lvm_cmd)
             out, err = osd_node.exec_command(sudo=True, cmd=_cmd, timeout=timeout)
         except Exception as er:
             log.error(f"Exception hit while command execution. {er}")

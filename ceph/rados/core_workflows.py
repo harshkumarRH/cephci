@@ -8408,3 +8408,23 @@ EOF"""
                 else ""
             ),
         )
+
+    def check_osd_encryption(self, osd_id: int) -> bool:
+        """
+        Method to determine if input OSD is encrypted or non-encrypted.
+
+        Uses ``cephadm shell ceph-volume lvm list <osd_id> --format json`` and
+        reads the ``ceph.encrypted`` LV tag from the output.
+
+        Args:
+            osd_id: OSD daemon ID
+        Returns:
+            true -> encrypted
+            false -> non-encrypted
+        """
+        osd_host = self.fetch_host_node(daemon_type="osd", daemon_id=str(osd_id))
+        lvm_list = self.get_ceph_volume_lvm_list(osd_node=osd_host, osd_id=osd_id)
+
+        encrypted = lvm_list[str(osd_id)][0]["tags"].get("ceph.encrypted", "0")
+        log.info("OSD %s ceph.encrypted=%s", osd_id, encrypted)
+        return str(encrypted) == "1"
